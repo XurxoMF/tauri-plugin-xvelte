@@ -1,0 +1,120 @@
+name: Plugin CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version to release (must match Cargo.toml and package.json)
+        required: true
+        type: string
+      registry:
+        description: Registry to release to
+        required: true
+        type: choice
+        default: both
+        options: [both, npm, crates.io]
+
+permissions:
+  contents: read
+
+env:
+  RUSTUP_TOOLCHAIN: stable
+
+jobs:
+  verify:
+    name: Test and package
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: oven-sh/setup-bun@v2
+      - run: rustup toolchain install stable --profile minimal --component rustfmt
+      - name: Install Tauri build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libwebkit2gtk-4.1-dev libxdo-dev libayatana-appindicator3-dev librsvg2-dev
+      - name: Verify the requested release version
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          RELEASE_VERSION: ${{ inputs.version }}
+        run: |
+          cargo metadata --format-version 1 --no-deps --locked | bun --eval '
+            import assert from "node:assert/strict";
+            const { packages } = await Bun.stdin.json();
+            const crate = packages.find(({ name }) => name === "tauri-plugin-xvelte");
+            const npm = await Bun.file("package.json").json();
+            assert.equal(npm.name, "@xurxomf/tauri-plugin-xvelte");
+            assert.equal(crate?.version, process.env.RELEASE_VERSION, "Cargo.toml version mismatch");
+            assert.equal(npm.version, process.env.RELEASE_VERSION, "package.json version mismatch");
+          '
+      - run: bun install --frozen-lockfile
+      - run: bun run --bun tsc --project tests/tsconfig.json
+      - run: bun run test
+      - run: bun run build
+      - run: cargo fmt --check
+      - run: cargo test --locked
+      - run: cargo package --locked
+      - name: Check the Tauri example
+        working-directory: examples/tauri-app
+        env:
+          CARGO_TARGET_DIR: ${{ github.workspace }}/target
+        run: |
+          bun install --frozen-lockfile
+          bun run build
+          cargo check --locked --manifest-path src-tauri/Cargo.toml
+      - name: Pack the tested npm package
+        run: |
+          mkdir -p build
+          bun pm pack --filename build/xvelte-plugin.tgz --quiet
+      - uses: actions/upload-artifact@v7
+        with:
+          name: xvelte-plugin-npm
+          path: build/xvelte-plugin.tgz
+          if-no-files-found: error
+
+  stage-npm:
+    name: Stage package on npm
+    needs: verify
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && (inputs.registry == 'both' || inputs.registry == 'npm')
+    runs-on: ubuntu-latest
+    environment: npm
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: xvelte-plugin-npm
+          path: build
+      - uses: actions/setup-node@v7
+        with:
+          # Node 24.18.0 bundles npm 11.16.0, which supports staged publishing.
+          node-version: "^24.18.0"
+          registry-url: https://registry.npmjs.org
+          package-manager-cache: false
+      - run: npm stage publish ./build/xvelte-plugin.tgz
+
+  publish-crate:
+    name: Publish to crates.io
+    needs: verify
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && (inputs.registry == 'both' || inputs.registry == 'crates.io')
+    runs-on: ubuntu-latest
+    environment: crates-io
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v6
+      - run: rustup toolchain install stable --profile minimal
+      - name: Install Tauri build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libwebkit2gtk-4.1-dev libxdo-dev libayatana-appindicator3-dev librsvg2-dev
+      - uses: rust-lang/crates-io-auth-action@v1
+        id: auth
+      - run: cargo publish --locked --registry crates-io
+        env:
+          CARGO_REGISTRY_TOKEN: ${{ steps.auth.outputs.token }}

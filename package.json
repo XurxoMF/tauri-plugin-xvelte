@@ -1,0 +1,40 @@
+{
+  "name": "@xurxomf/tauri-plugin-xvelte",
+  "version": "0.1.0",
+  "author": "XurxoMF",
+  "description": "Native commands for Tauri applications",
+  "type": "module",
+  "types": "./dist-js/index.d.ts",
+  "main": "./dist-js/index.cjs",
+  "module": "./dist-js/index.js",
+  "exports": {
+    "types": "./dist-js/index.d.ts",
+    "import": "./dist-js/index.js",
+    "require": "./dist-js/index.cjs"
+  },
+  "files": [
+    "dist-js",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "build": "bun run --bun rollup -c",
+    "test": "bun test",
+    "prepublishOnly": "bun run build"
+  },
+  "dependencies": {
+    "@tauri-apps/api": "^2.13.0"
+  },
+  "devDependencies": {
+    "@rollup/plugin-typescript": "^12.4.0",
+    "@types/bun": "^1.5.0",
+    "rollup": "^4.71.1",
+    "tslib": "^2.9.1",
+    "typescript": "~5.9.3"
+  },
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/XurxoMF/tauri-plugin-xvelte.git"
+  }
+}

@@ -44,4 +44,10 @@ See the [example app](https://github.com/XurxoMF/tauri-plugin-xvelte/tree/main/e
 
 ## Agent skill
 
-The npm package includes the integration skill in `node_modules/@xurxomf/tauri-plugin-xvelte/skills/tauri-plugin-xvelte`. Copy that directory to `.agents/skills/tauri-plugin-xvelte` in the consuming project so its agents can discover it.
+From the consuming project, activate the skill after installing the npm package.
+
+```sh
+bun run tauri-plugin-xvelte skill install both
+```
+
+Choose `codex` for `.agents/skills`, `claude` for `.claude/skills`, or `both` for both. The command creates a reference to the skill shipped with the installed package, so it follows dependency updates. It preserves any existing custom skill.

@@ -1,5 +1,6 @@
 <script>
   import { invoke } from '@tauri-apps/api/core'
+  import ArchiveExample from './ArchiveExample.svelte'
   import { setPermissions } from '@xurxomf/tauri-plugin-xvelte'
 
   let kind = $state('unixMode')
@@ -71,4 +72,5 @@
   {#if path}<p>Target <code>{path}</code></p>{/if}
   <p role="status">{pending ? 'Applying permissions…' : status}</p>
   {#if error}<p role="alert">{error}</p>{/if}
+  <ArchiveExample />
 </main>

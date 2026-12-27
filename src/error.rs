@@ -23,6 +23,16 @@ pub enum Error {
     InvalidScope(#[source] tauri::Error),
     #[error("The permission operation could not complete")]
     Worker(#[source] tauri::Error),
+    #[error("Invalid archive or unsupported archive feature: {0}")]
+    InvalidArchive(String),
+    #[error("The archive exceeds the supported resource limits")]
+    ArchiveLimit,
+    #[error("The destination or archive entry already exists")]
+    AlreadyExists,
+    #[error("An archive entry with the selected path was not found")]
+    EntryNotFound,
+    #[error("The archive operation could not complete")]
+    ArchiveWorker(#[source] tauri::Error),
     #[error(transparent)]
     Io(#[from] io::Error),
 }
@@ -37,8 +47,14 @@ impl Error {
             Self::ScopeDenied => "scope_denied",
             Self::InvalidScope(_) => "invalid_scope",
             Self::Worker(_) => "internal_error",
+            Self::InvalidArchive(_) => "invalid_archive",
+            Self::ArchiveLimit => "archive_limit",
+            Self::AlreadyExists => "already_exists",
+            Self::EntryNotFound => "entry_not_found",
+            Self::ArchiveWorker(_) => "internal_error",
             Self::Io(error) => match error.kind() {
                 io::ErrorKind::PermissionDenied => "permission_denied",
+                io::ErrorKind::AlreadyExists => "already_exists",
                 io::ErrorKind::NotFound => "not_found",
                 io::ErrorKind::Unsupported => "unsupported_filesystem",
                 _ => "io_error",

@@ -13,7 +13,12 @@ links = "tauri-plugin-xvelte"
 
 [dependencies]
 tauri = { version = "2.13.1", default-features = false }
+cap-std = "4"
+cap-fs-ext = "4"
+flate2 = "1"
 glob = "0.3"
+tar = { version = "0.4.47", default-features = false }
+zip = { version = "9.10.1", default-features = false, features = ["deflate-flate2-zlib-rs"] }
 serde = { version = "1.0", features = ["derive"] }
 thiserror = "2"
 

@@ -1,6 +1,6 @@
 ## Default Permission
 
-No permission-changing operations are granted by default.
+No native filesystem operations are granted by default.
 
 ## Permission Table
 
@@ -10,6 +10,84 @@ No permission-changing operations are granted by default.
 <th>Description</th>
 </tr>
 
+
+<tr>
+<td>
+
+`xvelte:allow-create-archive`
+
+</td>
+<td>
+
+Enables the create_archive command without any pre-configured scope.
+
+</td>
+</tr>
+
+<tr>
+<td>
+
+`xvelte:deny-create-archive`
+
+</td>
+<td>
+
+Denies the create_archive command without any pre-configured scope.
+
+</td>
+</tr>
+
+<tr>
+<td>
+
+`xvelte:allow-extract-archive`
+
+</td>
+<td>
+
+Enables the extract_archive command without any pre-configured scope.
+
+</td>
+</tr>
+
+<tr>
+<td>
+
+`xvelte:deny-extract-archive`
+
+</td>
+<td>
+
+Denies the extract_archive command without any pre-configured scope.
+
+</td>
+</tr>
+
+<tr>
+<td>
+
+`xvelte:allow-list-archive`
+
+</td>
+<td>
+
+Enables the list_archive command without any pre-configured scope.
+
+</td>
+</tr>
+
+<tr>
+<td>
+
+`xvelte:deny-list-archive`
+
+</td>
+<td>
+
+Denies the list_archive command without any pre-configured scope.
+
+</td>
+</tr>
 
 <tr>
 <td>

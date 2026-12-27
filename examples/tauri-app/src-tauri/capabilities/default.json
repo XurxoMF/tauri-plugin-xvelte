@@ -1,14 +1,63 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "Grants the main window access to the disposable permissions example file.",
-  "windows": ["main"],
+  "description": "Grants the main window access to disposable permission and archive examples.",
+  "windows": [
+    "main"
+  ],
   "permissions": [
     "core:default",
     {
       "identifier": "xvelte:allow-set-permissions",
-      "allow": [{ "path": "$APPCACHE/permissions-example.txt" }],
-      "deny": [{ "path": "$APPCACHE/private/**" }]
+      "allow": [
+        {
+          "path": "$APPCACHE/permissions-example.txt"
+        }
+      ],
+      "deny": [
+        {
+          "path": "$APPCACHE/private/**"
+        }
+      ]
+    },
+    {
+      "identifier": "xvelte:allow-create-archive",
+      "allow": [
+        {
+          "path": "$APPCACHE/archive-example-*/source.txt",
+          "access": "read"
+        },
+        {
+          "path": "$APPCACHE/archive-example-*/backup.custom",
+          "access": "write"
+        }
+      ]
+    },
+    {
+      "identifier": "xvelte:allow-list-archive",
+      "allow": [
+        {
+          "path": "$APPCACHE/archive-example-*/backup.custom",
+          "access": "read"
+        }
+      ]
+    },
+    {
+      "identifier": "xvelte:allow-extract-archive",
+      "allow": [
+        {
+          "path": "$APPCACHE/archive-example-*/backup.custom",
+          "access": "read"
+        },
+        {
+          "path": "$APPCACHE/archive-example-*/extracted",
+          "access": "write"
+        },
+        {
+          "path": "$APPCACHE/archive-example-*/extracted/**",
+          "access": "write"
+        }
+      ]
     }
   ]
 }

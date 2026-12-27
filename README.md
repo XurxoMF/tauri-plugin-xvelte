@@ -21,3 +21,7 @@ const value = await ping('Pong!')
 ```
 
 See the [example app](https://github.com/XurxoMF/tauri-plugin-xvelte/tree/main/examples/tauri-app) for local development.
+
+## Agent skill
+
+The npm package includes the integration skill in `node_modules/@xurxomf/tauri-plugin-xvelte/skills/tauri-plugin-xvelte`. Copy that directory to `.agents/skills/tauri-plugin-xvelte` in the consuming project so its agents can discover it.

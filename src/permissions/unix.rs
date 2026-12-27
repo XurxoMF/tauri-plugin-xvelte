@@ -1,3 +1,6 @@
+//! Unix implementation for changing POSIX mode bits on an authorized object.
+//! Opens the target through directory descriptors and keeps the handle until the change completes.
+
 use std::{
     ffi::{CStr, CString},
     fs::{File, Permissions},
@@ -13,6 +16,7 @@ use std::{
 
 use crate::{Error, Result};
 
+// Use platform-specific open flags to obtain the descriptor used for permission changes.
 #[cfg(any(target_os = "linux", target_os = "android"))]
 const OPEN_ACCESS: libc::c_int = libc::O_PATH;
 #[cfg(any(target_os = "macos", target_os = "ios"))]
@@ -25,9 +29,11 @@ const OPEN_ACCESS: libc::c_int = libc::O_EVTONLY;
 )))]
 const OPEN_ACCESS: libc::c_int = libc::O_RDONLY;
 
+/// Replaces the mode of a regular file or directory through its open handle.
 pub(super) fn set_mode(path: &Path, mode: u32) -> Result<()> {
     let file = open_target(path)?;
     let metadata = file.metadata()?;
+    // Refuse special objects and files with another name that may fall outside the scope.
     if !(metadata.is_dir() || (metadata.is_file() && metadata.nlink() == 1)) {
         return Err(Error::InvalidPath);
     }
@@ -41,6 +47,7 @@ pub(super) fn set_mode(path: &Path, mode: u32) -> Result<()> {
     Ok(())
 }
 
+/// Opens the target under its canonical parent, rejecting symbolic links during the walk.
 fn open_target(path: &Path) -> Result<File> {
     let (Some(parent), Some(name)) = (path.parent(), path.file_name()) else {
         return Err(Error::InvalidPath);
@@ -61,6 +68,7 @@ fn open_target(path: &Path) -> Result<File> {
     open_at(directory.as_raw_fd(), &name, 0)
 }
 
+/// Opens one path component relative to a directory descriptor and owns the returned descriptor.
 fn open_at(parent: RawFd, name: &CStr, flags: libc::c_int) -> Result<File> {
     // SAFETY: name is a NUL-terminated C string. No flags that create a file are set.
     let fd = unsafe {
@@ -77,6 +85,7 @@ fn open_at(parent: RawFd, name: &CStr, flags: libc::c_int) -> Result<File> {
     Ok(unsafe { File::from_raw_fd(fd) })
 }
 
+// Unit tests use temporary filesystem objects to check mode changes and link rejection.
 #[cfg(test)]
 mod tests {
     use super::*;

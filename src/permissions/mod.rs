@@ -1,3 +1,6 @@
+//! Dispatches permission requests to the native backend and authorizes paths
+//! before either platform implementation can touch the filesystem object.
+
 use std::path::{Component, Path};
 
 use crate::{Error, PermissionChange, Result, SetPermissionsRequest};
@@ -7,6 +10,8 @@ mod unix;
 #[cfg(windows)]
 mod windows;
 
+/// Validates the requested permission model and dispatches to the current platform.
+/// The caller supplies the path policy, which is checked before invoking the backend.
 pub(crate) fn apply(
     request: SetPermissionsRequest,
     is_allowed: impl Fn(&Path) -> bool,
@@ -24,10 +29,13 @@ pub(crate) fn apply(
         PermissionChange::WindowsAcl { sid, rights } => {
             windows::set_acl(&authorize(path, is_allowed)?, &sid, &rights)
         }
+        // Fail before resolving the path when this platform cannot apply that model.
         _ => Err(Error::UnsupportedPlatform),
     }
 }
 
+/// Returns the target with a canonical parent after checking both the requested
+/// path and the resolved path against the caller’s scope.
 fn authorize(path: &Path, is_allowed: impl Fn(&Path) -> bool) -> Result<std::path::PathBuf> {
     let (Some(parent), Some(name)) = (path.parent(), path.file_name()) else {
         return Err(Error::InvalidPath);
@@ -39,6 +47,7 @@ fn authorize(path: &Path, is_allowed: impl Fn(&Path) -> bool) -> Result<std::pat
     {
         return Err(Error::InvalidPath);
     }
+    // A colon in a Windows path component can select an alternate data stream.
     #[cfg(windows)]
     if path
         .components()
@@ -57,6 +66,7 @@ fn authorize(path: &Path, is_allowed: impl Fn(&Path) -> bool) -> Result<std::pat
     Ok(target)
 }
 
+// Unit tests cover path validation, scope checks and rejection of unsupported permission models.
 #[cfg(test)]
 mod tests {
     use super::*;

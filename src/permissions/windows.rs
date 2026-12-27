@@ -1,3 +1,6 @@
+//! Windows implementation for changing a single SID’s explicit access in a DACL.
+//! A DACL is the list of access rules attached to a file or directory. An ACE is one entry in that list.
+
 use std::{
     ffi::{OsString, c_void},
     fs::{File, OpenOptions},
@@ -26,11 +29,13 @@ use windows_sys::Win32::{
 
 use crate::{Error, Result, WindowsAccess};
 
+/// Updates one SID’s explicit allow entry on the requested filesystem object.
 pub(super) fn set_acl(path: &Path, sid: &str, rights: &[WindowsAccess]) -> Result<()> {
     let sid = parse_sid(sid)?;
     let file = open_target(path)?;
     let handle = file.as_raw_handle();
     let (descriptor, old_acl) = read_dacl(handle)?;
+    // Windows expects one bitmask for the selected read, write and execute rights.
     let mask = rights.iter().fold(0, |mask, right| {
         mask | match right {
             WindowsAccess::Read => FILE_GENERIC_READ,
@@ -57,6 +62,7 @@ pub(super) fn set_acl(path: &Path, sid: &str, rights: &[WindowsAccess]) -> Resul
 
 const ACCESS_ALLOWED_ACE_TYPE: u8 = 0;
 
+/// Builds a replacement DACL with the explicit allow entry for the selected SID updated.
 // Preserve deny, object-specific, inherited, and other principals' ACEs in their original order.
 fn replace_explicit_allow(old: *const ACL, sid: PSID, mask: u32) -> Result<Vec<u32>> {
     let mut info = ACL_SIZE_INFORMATION::default();
@@ -92,6 +98,7 @@ fn replace_explicit_allow(old: *const ACL, sid: PSID, mask: u32) -> Result<Vec<u
         // SAFETY: GetAce returned a pointer to a validated ACE header in old.
         let header = unsafe { &*raw.cast::<ACE_HEADER>() };
         let inherited = u32::from(header.AceFlags) & INHERITED_ACE != 0;
+        // Insert the explicit entry before inherited entries. An empty rights list inserts nothing.
         if pending && inherited {
             add_allow(acl, sid, mask)?;
             pending = false;
@@ -113,11 +120,13 @@ fn replace_explicit_allow(old: *const ACL, sid: PSID, mask: u32) -> Result<Vec<u
     Ok(storage)
 }
 
+/// Appends an allow entry for the target object with inheritance disabled.
 fn add_allow(acl: *mut ACL, sid: PSID, mask: u32) -> Result<()> {
     // SAFETY: Both pointers are valid for the duration of this call.
     bool_result(unsafe { AddAccessAllowedAceEx(acl, ACL_REVISION_DS, NO_INHERITANCE, mask, sid) })
 }
 
+/// Converts a failed Win32 BOOL return value to its operating-system error.
 fn bool_result(success: i32) -> Result<()> {
     if success == 0 {
         return Err(io::Error::last_os_error().into());
@@ -125,6 +134,7 @@ fn bool_result(success: i32) -> Result<()> {
     Ok(())
 }
 
+/// Owns memory returned by Win32 APIs that must be freed with LocalFree.
 struct LocalAllocation(*mut c_void);
 
 impl Drop for LocalAllocation {
@@ -136,6 +146,7 @@ impl Drop for LocalAllocation {
     }
 }
 
+/// Converts the frontend’s textual Windows security identifier to a native SID.
 fn parse_sid(sid: &str) -> Result<LocalAllocation> {
     if sid.contains('\0') || !sid.starts_with("S-") {
         return Err(Error::InvalidInput(
@@ -155,6 +166,7 @@ fn parse_sid(sid: &str) -> Result<LocalAllocation> {
     Ok(parsed)
 }
 
+/// Returns the existing DACL and the security descriptor that owns its memory.
 fn read_dacl(handle: HANDLE) -> Result<(LocalAllocation, *mut ACL)> {
     let mut descriptor = null_mut();
     let mut acl = null_mut();
@@ -181,6 +193,7 @@ fn read_dacl(handle: HANDLE) -> Result<(LocalAllocation, *mut ACL)> {
     Ok((descriptor, acl))
 }
 
+/// Opens the target for editing its DACL and verifies the identity of the opened path.
 fn open_target(path: &Path) -> Result<File> {
     let file = OpenOptions::new()
         .access_mode(READ_CONTROL | WRITE_DAC | FILE_READ_ATTRIBUTES)
@@ -203,6 +216,7 @@ fn open_target(path: &Path) -> Result<File> {
     Ok(file)
 }
 
+/// Reads the path from the open handle so it can be checked against the authorized path.
 fn final_path(handle: HANDLE) -> Result<PathBuf> {
     // SAFETY: handle is live. A null buffer of size zero queries the required allocation.
     let size = unsafe { GetFinalPathNameByHandleW(handle, null_mut(), 0, VOLUME_NAME_DOS) };
@@ -222,6 +236,7 @@ fn final_path(handle: HANDLE) -> Result<PathBuf> {
     Ok(PathBuf::from(OsString::from_wide(&buffer[..size as usize])))
 }
 
+/// Converts a direct Win32 status code to the plugin’s result type.
 fn win_result(status: u32) -> Result<()> {
     if status != ERROR_SUCCESS {
         return Err(io::Error::from_raw_os_error(status as i32).into());
@@ -229,6 +244,7 @@ fn win_result(status: u32) -> Result<()> {
     Ok(())
 }
 
+// Windows-only unit tests inspect the resulting ACL on temporary files and directories.
 #[cfg(test)]
 mod tests {
     use super::*;

@@ -2883,10 +2883,13 @@ dependencies = [
 name = "tauri-plugin-xvelte"
 version = "0.1.0"
 dependencies = [
+ "glob",
+ "libc",
  "serde",
  "tauri",
  "tauri-plugin",
  "thiserror 2.0.24",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]

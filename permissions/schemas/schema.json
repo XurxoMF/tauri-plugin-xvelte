@@ -295,22 +295,22 @@
       "type": "string",
       "oneOf": [
         {
-          "description": "Enables the ping command without any pre-configured scope.",
+          "description": "Enables the set_permissions command without any pre-configured scope.",
           "type": "string",
-          "const": "allow-ping",
-          "markdownDescription": "Enables the ping command without any pre-configured scope."
+          "const": "allow-set-permissions",
+          "markdownDescription": "Enables the set_permissions command without any pre-configured scope."
         },
         {
-          "description": "Denies the ping command without any pre-configured scope.",
+          "description": "Denies the set_permissions command without any pre-configured scope.",
           "type": "string",
-          "const": "deny-ping",
-          "markdownDescription": "Denies the ping command without any pre-configured scope."
+          "const": "deny-set-permissions",
+          "markdownDescription": "Denies the set_permissions command without any pre-configured scope."
         },
         {
-          "description": "Allows the plugin smoke test to echo a value\n#### This default permission set includes:\n\n- `allow-ping`",
+          "description": "No permission-changing operations are granted by default.",
           "type": "string",
           "const": "default",
-          "markdownDescription": "Allows the plugin smoke test to echo a value\n#### This default permission set includes:\n\n- `allow-ping`"
+          "markdownDescription": "No permission-changing operations are granted by default."
         }
       ]
     }

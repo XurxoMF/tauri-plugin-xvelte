@@ -15,20 +15,21 @@ tauri::Builder::default().plugin(tauri_plugin_xvelte::init())
 
 Add the relevant permission to the capability for the calling window or webview. Prefer per-command permissions and narrow scopes. Call the frontend bindings from client code running in the Tauri WebView. For SvelteKit, use an event handler or other client-side initialization for IPC.
 
-## Available command
+## Set file and directory permissions
 
-| Binding | Return type | Tauri permission |
-| --- | --- | --- |
-| `ping(value: string)` | `Promise<string \| null>` | `xvelte:allow-ping` |
-
-`ping` echoes the supplied string, including an empty string. `xvelte:default` currently grants `xvelte:allow-ping`.
+Grant `xvelte:allow-set-permissions` to the calling window with a command-specific path scope. Entries use `{ "path": "$APPDATA/work/**" }` in `allow` and `deny`. Denied paths take precedence. Add an exact directory entry when the command must change the directory itself. The default permission set grants no commands. Permissions from the official filesystem plugin are separate.
 
 ```ts
-import { ping } from '@xurxomf/tauri-plugin-xvelte'
+import { setPermissions } from '@xurxomf/tauri-plugin-xvelte'
 
-const value = await ping('Pong!')
+await setPermissions({
+  path: absolutePath,
+  permissions: { kind: 'unixMode', mode: 0o640 },
+})
 ```
 
-Use the installed TypeScript declarations and the matching crate's permission reference to confirm the commands available in your version. Treat platform availability as a property of each command, and handle an unsupported-platform rejection in the app. A successful build alone does not establish mobile support.
+Pass an absolute filesystem path. `unixMode` accepts ordinary POSIX mode bits through `0o777`. For Windows, pass `{ kind: 'windowsAcl', sid, rights }` to set the explicit allow rights for one SID. Rights are `read`, `write` and `execute`. An empty list removes the explicit allow rights and leaves inheritance applicable. Each call changes only the target.
 
-If the command fails, check that the app is running in Tauri, the crate is registered, the calling window has the permission, and the two package versions match.
+Handle IPC failures as objects with `code` and `message`. `unsupported_platform` means the permission kind is unavailable on the current system. `scope_denied` means the path falls outside the command's capability. `permission_denied` is an OS access failure. Android content-provider URIs are outside this API. Check support for the target filesystem and use paths available inside the mobile app's sandbox.
+
+Use the installed TypeScript declarations and the matching crate's permission reference to confirm the commands available in your version. If invocation fails before the plugin returns an error, check the Tauri runtime, plugin registration and capability for the calling window.

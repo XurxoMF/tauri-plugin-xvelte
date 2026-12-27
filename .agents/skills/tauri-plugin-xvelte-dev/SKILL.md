@@ -9,7 +9,7 @@ Follow the repository's [AGENTS.md](../../../AGENTS.md), including the five-plat
 
 ## Trace a command end to end
 
-1. Read `src/models.rs`, `src/commands.rs` and `src/api.rs` to identify the native contract and where the operation belongs.
+1. Read `src/models.rs`, `src/commands.rs` and `src/permissions/` to identify the native contract and where the operation belongs.
 2. Keep the command name aligned across `src/lib.rs`, `build.rs`, the permission definitions and the `plugin:xvelte|<command>` binding under `guest-js/`. Check that Rust serialization and TypeScript agree on property names, nullability and error shape.
 3. Put platform-specific implementation behind Rust target checks. Keep registration and error behavior coherent on all five targets. If a capability grants a command on a platform where the operation is unavailable, the command should return the documented unsupported-platform error.
 4. Keep path validation and scope decisions at the Rust boundary. For archive reading and extraction, enforce the destination boundary, an explicit link and overwrite policy, and bounded output. Test accepted input and safe rejection of invalid input before exposing an operation through IPC.

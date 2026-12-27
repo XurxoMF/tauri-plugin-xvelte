@@ -1,10 +1,6 @@
 ## Default Permission
 
-Allows the plugin smoke test to echo a value
-
-#### This default permission set includes the following:
-
-- `allow-ping`
+No permission-changing operations are granted by default.
 
 ## Permission Table
 
@@ -18,12 +14,12 @@ Allows the plugin smoke test to echo a value
 <tr>
 <td>
 
-`xvelte:allow-ping`
+`xvelte:allow-set-permissions`
 
 </td>
 <td>
 
-Enables the ping command without any pre-configured scope.
+Enables the set_permissions command without any pre-configured scope.
 
 </td>
 </tr>
@@ -31,12 +27,12 @@ Enables the ping command without any pre-configured scope.
 <tr>
 <td>
 
-`xvelte:deny-ping`
+`xvelte:deny-set-permissions`
 
 </td>
 <td>
 
-Denies the ping command without any pre-configured scope.
+Denies the set_permissions command without any pre-configured scope.
 
 </td>
 </tr>

@@ -14,3 +14,5 @@ For an operation that is intentionally platform-specific, maintain a compilable 
 Report any unverified targets as pending and say which validation is missing. Complete platform validation before claiming support or releasing a native behavior change. For documentation-only changes, check the instructions and packaged contents without rerunning unrelated platform builds.
 
 Keep release versions in Cargo and npm aligned. Publish or stage a release only with explicit authorization.
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for the local workflow.
